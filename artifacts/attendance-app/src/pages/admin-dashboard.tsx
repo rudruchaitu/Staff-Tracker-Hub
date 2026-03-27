@@ -235,21 +235,22 @@ export default function AdminDashboard() {
           
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm whitespace-nowrap">
-              <thead className="bg-black/20 text-white/60 uppercase font-medium">
+              <thead className="bg-black/20 text-white/60 uppercase font-medium text-xs tracking-wider">
                 <tr>
-                  <th className="px-6 py-4">#</th>
-                  <th className="px-6 py-4">Staff Name</th>
-                  <th className="px-6 py-4">Mobile</th>
-                  <th className="px-6 py-4">Date</th>
-                  <th className="px-6 py-4">Time</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4">Location</th>
+                  <th className="px-4 py-4">#</th>
+                  <th className="px-4 py-4">Employee Name</th>
+                  <th className="px-4 py-4">Mobile Number</th>
+                  <th className="px-4 py-4">Location Name</th>
+                  <th className="px-4 py-4">GPS</th>
+                  <th className="px-4 py-4">Date</th>
+                  <th className="px-4 py-4">Time</th>
+                  <th className="px-4 py-4">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-white/50">
+                    <td colSpan={8} className="px-6 py-12 text-center text-white/50">
                       <div className="flex flex-col items-center justify-center gap-3">
                         <div className="w-8 h-8 border-2 border-white/20 border-t-primary rounded-full animate-spin"></div>
                         Loading records...
@@ -258,39 +259,41 @@ export default function AdminDashboard() {
                   </tr>
                 ) : attendanceData?.records.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-white/50">
+                    <td colSpan={8} className="px-6 py-12 text-center text-white/50">
                       No records found matching your filters.
                     </td>
                   </tr>
                 ) : (
                   attendanceData?.records.map((record, idx) => (
                     <tr key={record.id} className="hover:bg-white/5 transition-colors">
-                      <td className="px-6 py-4 text-white/50">{idx + 1}</td>
-                      <td className="px-6 py-4 font-medium text-white">{record.fullName}</td>
-                      <td className="px-6 py-4 text-white/80">{record.mobileNumber}</td>
-                      <td className="px-6 py-4 text-white/80">{record.date}</td>
-                      <td className="px-6 py-4 text-white/80">{record.time}</td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-4 text-white/50 text-sm">{idx + 1}</td>
+                      <td className="px-4 py-4 font-medium text-white">{record.fullName}</td>
+                      <td className="px-4 py-4 text-white/80 font-mono text-sm">{record.mobileNumber}</td>
+                      <td className="px-4 py-4">
+                        <span className="inline-flex items-center gap-1.5 text-white/90 text-sm">
+                          <MapPin className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+                          {record.location}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4">
+                        <a 
+                          href={`https://www.google.com/maps/search/?api=1&query=${record.latitude},${record.longitude}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-primary hover:text-primary/80 font-medium text-sm transition-colors"
+                          title={`${record.latitude}, ${record.longitude}`}
+                        >
+                          <Navigation className="w-3.5 h-3.5" />
+                          View Location
+                        </a>
+                      </td>
+                      <td className="px-4 py-4 text-white/80 text-sm">{record.date}</td>
+                      <td className="px-4 py-4 text-white/80 text-sm">{record.time}</td>
+                      <td className="px-4 py-4">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                           {record.status}
                         </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <span className="text-white/80 max-w-[150px] truncate" title={record.address || record.location}>
-                            {record.address || record.location}
-                          </span>
-                          <a 
-                            href={`https://www.google.com/maps/search/?api=1&query=${record.latitude},${record.longitude}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 rounded-md bg-white/5 hover:bg-primary/20 text-white/60 hover:text-primary transition-colors flex-shrink-0"
-                            title="View on Map"
-                          >
-                            <Navigation className="w-4 h-4" />
-                          </a>
-                        </div>
                       </td>
                     </tr>
                   ))

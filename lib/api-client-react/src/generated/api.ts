@@ -21,10 +21,12 @@ import type {
   AdminLoginRequest,
   AdminStatsResponse,
   AttendanceRecord,
+  AttendanceStatsResponse,
   ErrorResponse,
   ExportAttendanceParams,
   GetAdminAttendanceParams,
   GetAdminStatsParams,
+  GetAttendanceStatsParams,
   GetLocationsParams,
   GetTodayAttendanceParams,
   HealthStatus,
@@ -645,6 +647,106 @@ export function useGetTodayAttendance<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetTodayAttendanceQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get attendance statistics for a staff member
+ */
+export const getGetAttendanceStatsUrl = (params: GetAttendanceStatsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/attendance/stats?${stringifiedParams}`
+    : `/api/attendance/stats`;
+};
+
+export const getAttendanceStats = async (
+  params: GetAttendanceStatsParams,
+  options?: RequestInit,
+): Promise<AttendanceStatsResponse> => {
+  return customFetch<AttendanceStatsResponse>(
+    getGetAttendanceStatsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetAttendanceStatsQueryKey = (
+  params?: GetAttendanceStatsParams,
+) => {
+  return [`/api/attendance/stats`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetAttendanceStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAttendanceStats>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetAttendanceStatsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getAttendanceStats>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetAttendanceStatsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAttendanceStats>>
+  > = ({ signal }) => getAttendanceStats(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAttendanceStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAttendanceStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAttendanceStats>>
+>;
+export type GetAttendanceStatsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get attendance statistics for a staff member
+ */
+
+export function useGetAttendanceStats<
+  TData = Awaited<ReturnType<typeof getAttendanceStats>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetAttendanceStatsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getAttendanceStats>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAttendanceStatsQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

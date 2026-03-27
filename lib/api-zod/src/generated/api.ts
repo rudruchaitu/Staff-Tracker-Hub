@@ -115,6 +115,21 @@ export const GetTodayAttendanceResponse = zod.object({
 });
 
 /**
+ * @summary Get attendance statistics for a staff member
+ */
+export const GetAttendanceStatsQueryParams = zod.object({
+  userId: zod.coerce.number(),
+});
+
+export const GetAttendanceStatsResponse = zod.object({
+  totalPresent: zod.number(),
+  totalAbsent: zod.number(),
+  totalWorkingDays: zod.number(),
+  attendancePercentage: zod.number(),
+  joinDate: zod.string(),
+});
+
+/**
  * @summary Get all attendance records with filters
  */
 export const GetAdminAttendanceQueryParams = zod.object({

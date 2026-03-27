@@ -185,6 +185,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/TodayAttendanceResponse"
 
+  /attendance/stats:
+    get:
+      operationId: getAttendanceStats
+      tags: [attendance]
+      summary: Get attendance statistics for a staff member
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Attendance statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceStatsResponse"
+
   /admin/attendance:
     get:
       operationId: getAdminAttendance
@@ -551,3 +570,23 @@ components:
             type: string
       required:
         - locations
+
+    AttendanceStatsResponse:
+      type: object
+      properties:
+        totalPresent:
+          type: integer
+        totalAbsent:
+          type: integer
+        totalWorkingDays:
+          type: integer
+        attendancePercentage:
+          type: number
+        joinDate:
+          type: string
+      required:
+        - totalPresent
+        - totalAbsent
+        - totalWorkingDays
+        - attendancePercentage
+        - joinDate

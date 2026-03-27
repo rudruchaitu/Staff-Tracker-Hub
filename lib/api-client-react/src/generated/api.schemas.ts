@@ -108,7 +108,19 @@ export interface LocationsResponse {
   locations: string[];
 }
 
+export interface AttendanceStatsResponse {
+  totalPresent: number;
+  totalAbsent: number;
+  totalWorkingDays: number;
+  attendancePercentage: number;
+  joinDate: string;
+}
+
 export type GetTodayAttendanceParams = {
+  userId: number;
+};
+
+export type GetAttendanceStatsParams = {
   userId: number;
 };
 

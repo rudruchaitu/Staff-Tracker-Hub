@@ -1,11 +1,12 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { attendanceTable, usersTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import jwt from "jsonwebtoken";
 import {
   MarkAttendanceBody,
   GetTodayAttendanceQueryParams,
+  GetAttendanceStatsQueryParams,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -137,6 +138,70 @@ router.get("/today", async (req, res) => {
       time: record.time,
       status: record.status,
     },
+  });
+});
+
+router.get("/stats", async (req, res) => {
+  const parseResult = GetAttendanceStatsQueryParams.safeParse(req.query);
+  if (!parseResult.success) {
+    res.status(400).json({ error: "Invalid query params" });
+    return;
+  }
+
+  const { userId } = parseResult.data;
+
+  const users = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+    .limit(1);
+
+  if (users.length === 0) {
+    res.status(404).json({ error: "User not found" });
+    return;
+  }
+
+  const user = users[0];
+  const joinDate = user.createdAt;
+
+  // Count total attendance records (present days)
+  const [presentResult] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(attendanceTable)
+    .where(eq(attendanceTable.userId, userId));
+
+  const totalPresent = Number(presentResult.count);
+
+  // Calculate working days (Mon–Sat) from joinDate to today
+  function countWorkingDays(start: Date, end: Date): number {
+    let count = 0;
+    const cur = new Date(start);
+    cur.setHours(0, 0, 0, 0);
+    const endD = new Date(end);
+    endD.setHours(0, 0, 0, 0);
+    while (cur <= endD) {
+      const dow = cur.getDay();
+      if (dow !== 0) { // Exclude Sunday only
+        count++;
+      }
+      cur.setDate(cur.getDate() + 1);
+    }
+    return count;
+  }
+
+  const today = new Date();
+  const totalWorkingDays = countWorkingDays(joinDate, today);
+  const totalAbsent = Math.max(0, totalWorkingDays - totalPresent);
+  const attendancePercentage = totalWorkingDays > 0
+    ? Math.round((totalPresent / totalWorkingDays) * 100 * 10) / 10
+    : 0;
+
+  res.json({
+    totalPresent,
+    totalAbsent,
+    totalWorkingDays,
+    attendancePercentage,
+    joinDate: joinDate.toISOString().split("T")[0],
   });
 });
 
