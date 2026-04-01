@@ -35,12 +35,14 @@ export function Layout({ children, showNav = true }: LayoutProps) {
             </div>
 
             <nav className="hidden md:flex items-center gap-6">
-              <Link 
-                href="/attendance" 
-                className={`text-sm font-medium transition-colors ${location === '/attendance' ? 'text-primary' : 'text-muted-foreground hover:text-white'}`}
-              >
-                My Attendance
-              </Link>
+              {!isAdmin && (
+                <Link 
+                  href="/attendance" 
+                  className={`text-sm font-medium transition-colors ${location === '/attendance' ? 'text-primary' : 'text-muted-foreground hover:text-white'}`}
+                >
+                  My Attendance
+                </Link>
+              )}
               {isAdmin && (
                 <Link 
                   href="/admin" 
