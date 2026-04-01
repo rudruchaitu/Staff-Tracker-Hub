@@ -58,7 +58,6 @@ export default function AdminDashboard() {
   const [importError, setImportError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const exportDropRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isAuthenticated || !user) {
@@ -67,16 +66,6 @@ export default function AdminDashboard() {
       setLocationPath("/attendance");
     }
   }, [isAuthenticated, user, isAdmin, setLocationPath]);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (exportDropRef.current && !exportDropRef.current.contains(e.target as Node)) {
-        setExportOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
 
   const queryParams = {
     adminToken: user?.token ?? "",
@@ -315,7 +304,7 @@ export default function AdminDashboard() {
         )}
 
         {/* Filters + Actions */}
-        <div className="glass-card rounded-2xl p-6">
+        <div className="glass-card rounded-2xl p-6 overflow-visible">
           <div className="flex flex-col xl:flex-row gap-6 justify-between">
             {/* Filters */}
             <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
@@ -367,57 +356,23 @@ export default function AdminDashboard() {
             {/* Actions */}
             <div className="flex flex-wrap items-end gap-3 xl:border-l xl:border-white/10 xl:pl-6">
 
-              {/* Export Data Dropdown */}
-              <div className="relative" ref={exportDropRef}>
-                <button
-                  onClick={() => setExportOpen((v) => !v)}
-                  disabled={isExporting}
-                  className="flex items-center gap-2.5 px-6 py-3 bg-gradient-to-r from-primary to-indigo-500 hover:from-primary/90 hover:to-indigo-400 text-white rounded-xl text-base font-bold transition-all shadow-xl shadow-primary/30 disabled:opacity-50 min-w-[160px] justify-center"
-                >
-                  {isExporting ? (
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                  ) : (
-                    <Download className="w-5 h-5" />
-                  )}
-                  Export Data
-                  <ChevronDown className={`w-4 h-4 transition-transform ml-1 ${exportOpen ? "rotate-180" : ""}`} />
-                </button>
-
-                {exportOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-64 glass-card rounded-2xl border border-white/15 shadow-2xl z-50 overflow-hidden">
-                    <div className="p-2">
-                      <p className="text-xs font-semibold text-white/40 uppercase tracking-wider px-3 py-2">Choose format</p>
-                      <button
-                        onClick={() => handleExport("csv")}
-                        className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl hover:bg-white/10 transition-colors text-left group"
-                      >
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/20 group-hover:bg-emerald-500/30 flex items-center justify-center flex-shrink-0 transition-colors">
-                          <FileText className="w-5 h-5 text-emerald-400" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-white">Export as CSV</p>
-                          <p className="text-xs text-white/50 mt-0.5">Comma-separated values (.csv)</p>
-                        </div>
-                      </button>
-                      <button
-                        onClick={() => handleExport("xlsx")}
-                        className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl hover:bg-white/10 transition-colors text-left group"
-                      >
-                        <div className="w-10 h-10 rounded-xl bg-blue-500/20 group-hover:bg-blue-500/30 flex items-center justify-center flex-shrink-0 transition-colors">
-                          <FileSpreadsheet className="w-5 h-5 text-blue-400" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-white">Export as Excel</p>
-                          <p className="text-xs text-white/50 mt-0.5">Excel spreadsheet (.xlsx)</p>
-                        </div>
-                      </button>
-                    </div>
-                  </div>
+              {/* Export Data Dropdown trigger */}
+              <button
+                onClick={() => setExportOpen((v) => !v)}
+                disabled={isExporting}
+                className="flex items-center gap-2.5 px-6 py-3 bg-gradient-to-r from-primary to-indigo-500 hover:from-primary/90 hover:to-indigo-400 text-white rounded-xl text-base font-bold transition-all shadow-xl shadow-primary/30 disabled:opacity-50 min-w-[160px] justify-center"
+              >
+                {isExporting ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Download className="w-5 h-5" />
                 )}
-              </div>
+                Export Data
+                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ml-1 ${exportOpen ? "rotate-180" : ""}`} />
+              </button>
 
               {/* Import Button */}
-              <div className="relative">
+              <div>
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -455,6 +410,39 @@ export default function AdminDashboard() {
               </button>
             </div>
           </div>
+
+          {/* Export format options — inline, opens downward, never overlaps table */}
+          {exportOpen && (
+            <div className="mt-4 pt-4 border-t border-white/10">
+              <p className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-3">Choose export format</p>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  onClick={() => handleExport("csv")}
+                  className="flex items-center gap-3 px-5 py-3.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 hover:border-emerald-500/40 transition-all group"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 group-hover:bg-emerald-500/30 flex items-center justify-center flex-shrink-0 transition-colors">
+                    <FileText className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <div className="text-left">
+                    <p className="text-sm font-semibold text-white">Export as CSV</p>
+                    <p className="text-xs text-white/50 mt-0.5">Comma-separated values (.csv)</p>
+                  </div>
+                </button>
+                <button
+                  onClick={() => handleExport("xlsx")}
+                  className="flex items-center gap-3 px-5 py-3.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 hover:border-blue-500/40 transition-all group"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-blue-500/20 group-hover:bg-blue-500/30 flex items-center justify-center flex-shrink-0 transition-colors">
+                    <FileSpreadsheet className="w-5 h-5 text-blue-400" />
+                  </div>
+                  <div className="text-left">
+                    <p className="text-sm font-semibold text-white">Export as Excel</p>
+                    <p className="text-xs text-white/50 mt-0.5">Excel spreadsheet (.xlsx)</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Import hint */}
           <div className="mt-4 pt-4 border-t border-white/5">
