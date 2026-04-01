@@ -1,8 +1,9 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, Request } from "express";
 import { db } from "@workspace/db";
 import { attendanceTable, usersTable } from "@workspace/db";
 import { eq, and, gte, lte, sql } from "drizzle-orm";
 import jwt from "jsonwebtoken";
+import multer from "multer";
 import {
   GetAdminAttendanceQueryParams,
   GetAdminStatsQueryParams,
@@ -11,6 +12,8 @@ import {
 } from "@workspace/api-zod";
 // @ts-ignore
 import * as XLSX from "xlsx";
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
 const router: IRouter = Router();
 const ADMIN_TOKEN_SECRET = process.env.ADMIN_TOKEN_SECRET || "admin-secret-key-2024";
@@ -262,6 +265,178 @@ router.get("/locations", async (req, res) => {
     .orderBy(usersTable.location);
 
   res.json({ locations: result.map((r) => r.location) });
+});
+
+router.post("/import", upload.single("file"), async (req: Request, res) => {
+  const adminToken = req.query.adminToken as string;
+
+  if (!adminToken || !verifyAdminToken(adminToken)) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  if (!req.file) {
+    res.status(400).json({ error: "No file uploaded. Please upload a CSV or Excel file." });
+    return;
+  }
+
+  const { mimetype, originalname, buffer } = req.file;
+  const ext = originalname.split(".").pop()?.toLowerCase();
+  const isCsv = mimetype === "text/csv" || ext === "csv";
+  const isXlsx = mimetype === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" || ext === "xlsx" || ext === "xls";
+
+  if (!isCsv && !isXlsx) {
+    res.status(400).json({ error: "Invalid file format. Please upload correct CSV/Excel file." });
+    return;
+  }
+
+  let rows: Record<string, string>[] = [];
+
+  try {
+    const wb = XLSX.read(buffer, { type: "buffer", cellDates: true });
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    rows = XLSX.utils.sheet_to_json(sheet, { raw: false, defval: "" });
+  } catch {
+    res.status(400).json({ error: "Invalid file format. Please upload correct CSV/Excel file." });
+    return;
+  }
+
+  if (rows.length === 0) {
+    res.status(400).json({ error: "File is empty or has no data rows." });
+    return;
+  }
+
+  const REQUIRED_COLUMNS = ["Name", "Mobile Number", "Location", "Date", "Time", "Status"];
+  const headers = Object.keys(rows[0]);
+  const missing = REQUIRED_COLUMNS.filter(
+    (col) => !headers.some((h) => h.trim().toLowerCase() === col.toLowerCase())
+  );
+
+  if (missing.length > 0) {
+    res.status(400).json({
+      error: `Invalid file format. Missing required columns: ${missing.join(", ")}. Required: ${REQUIRED_COLUMNS.join(", ")}`,
+    });
+    return;
+  }
+
+  function getCol(row: Record<string, string>, col: string): string {
+    const key = Object.keys(row).find((k) => k.trim().toLowerCase() === col.toLowerCase());
+    return key ? (row[key] ?? "").toString().trim() : "";
+  }
+
+  function normalizeDate(d: string): string | null {
+    if (!d) return null;
+    const clean = d.trim();
+    const parts = clean.split(/[-/]/);
+    if (parts.length === 3) {
+      if (parts[0].length === 4) return `${parts[0]}-${parts[1].padStart(2, "0")}-${parts[2].padStart(2, "0")}`;
+      return `${parts[2]}-${parts[1].padStart(2, "0")}-${parts[0].padStart(2, "0")}`;
+    }
+    const d2 = new Date(clean);
+    if (!isNaN(d2.getTime())) return d2.toISOString().split("T")[0];
+    return null;
+  }
+
+  function normalizeTime(t: string): string | null {
+    if (!t) return null;
+    const clean = t.trim();
+    const match24 = clean.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (match24) return `${match24[1].padStart(2, "0")}:${match24[2]}:${match24[3] ? match24[3] : "00"}`;
+    const match12 = clean.match(/^(\d{1,2}):(\d{2})\s*(am|pm)$/i);
+    if (match12) {
+      let h = parseInt(match12[1]);
+      if (match12[3].toLowerCase() === "pm" && h < 12) h += 12;
+      if (match12[3].toLowerCase() === "am" && h === 12) h = 0;
+      return `${String(h).padStart(2, "0")}:${match12[2]}:00`;
+    }
+    return null;
+  }
+
+  let imported = 0;
+  let skipped = 0;
+  const errors: string[] = [];
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const rowNum = i + 2;
+
+    const name = getCol(row, "Name");
+    const mobile = getCol(row, "Mobile Number");
+    const location = getCol(row, "Location");
+    const dateRaw = getCol(row, "Date");
+    const timeRaw = getCol(row, "Time");
+    const status = (getCol(row, "Status") || "present").toLowerCase();
+
+    if (!name || !mobile || !location || !dateRaw) {
+      errors.push(`Row ${rowNum}: Missing required fields`);
+      skipped++;
+      continue;
+    }
+
+    if (!/^\d{10}$/.test(mobile)) {
+      errors.push(`Row ${rowNum}: Invalid mobile number "${mobile}"`);
+      skipped++;
+      continue;
+    }
+
+    const date = normalizeDate(dateRaw);
+    if (!date) {
+      errors.push(`Row ${rowNum}: Invalid date "${dateRaw}"`);
+      skipped++;
+      continue;
+    }
+
+    const time = normalizeTime(timeRaw) || "09:00:00";
+
+    const users = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.mobileNumber, mobile))
+      .limit(1);
+
+    let userId: number;
+
+    if (users.length === 0) {
+      const [newUser] = await db
+        .insert(usersTable)
+        .values({ fullName: name, mobileNumber: mobile, location, role: "staff" })
+        .returning();
+      userId = newUser.id;
+    } else {
+      userId = users[0].id;
+    }
+
+    const existing = await db
+      .select()
+      .from(attendanceTable)
+      .where(and(eq(attendanceTable.userId, userId), eq(attendanceTable.date, date)))
+      .limit(1);
+
+    if (existing.length > 0) {
+      errors.push(`Row ${rowNum}: Duplicate record for ${mobile} on ${date} — skipped`);
+      skipped++;
+      continue;
+    }
+
+    await db.insert(attendanceTable).values({
+      userId,
+      latitude: "0",
+      longitude: "0",
+      address: location,
+      date,
+      time,
+      status: status === "absent" ? "absent" : "present",
+    });
+
+    imported++;
+  }
+
+  res.json({
+    message: `Import complete: ${imported} records added, ${skipped} skipped`,
+    imported,
+    skipped,
+    errors: errors.slice(0, 20),
+  });
 });
 
 export default router;
