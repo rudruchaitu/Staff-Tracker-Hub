@@ -306,21 +306,32 @@ router.post("/import", upload.single("file"), async (req: Request, res) => {
     return;
   }
 
-  const REQUIRED_COLUMNS = ["Name", "Mobile Number", "Location", "Date", "Time", "Status"];
-  const headers = Object.keys(rows[0]);
-  const missing = REQUIRED_COLUMNS.filter(
-    (col) => !headers.some((h) => h.trim().toLowerCase() === col.toLowerCase())
-  );
+  const COLUMN_ALIASES: Record<string, string[]> = {
+    "Name": ["name", "employee name", "full name", "staff name", "employee"],
+    "Mobile Number": ["mobile number", "mobile", "phone", "phone number", "contact", "mobile no", "phone no", "contact number", "mobilenumber"],
+    "Location": ["location", "location name", "branch", "office", "place", "area"],
+    "Date": ["date", "attendance date", "check in date", "checkin date"],
+    "Time": ["time", "attendance time", "check in time", "checkin time", "check-in time"],
+    "Status": ["status", "attendance status", "present/absent"],
+  };
+
+  function findHeader(row: Record<string, string>, colKey: string): string | undefined {
+    const aliases = COLUMN_ALIASES[colKey] ?? [colKey.toLowerCase()];
+    const rawKeys = Object.keys(row);
+    return rawKeys.find((k) => aliases.includes(k.trim().toLowerCase()));
+  }
+
+  const missing = Object.keys(COLUMN_ALIASES).filter((col) => !findHeader(rows[0], col));
 
   if (missing.length > 0) {
     res.status(400).json({
-      error: `Invalid file format. Missing required columns: ${missing.join(", ")}. Required: ${REQUIRED_COLUMNS.join(", ")}`,
+      error: `Invalid file format. Missing required columns: ${missing.join(", ")}. Required: Name, Mobile Number, Location, Date, Time, Status (column names are flexible — e.g. "Employee Name" works for Name, "Location Name" works for Location).`,
     });
     return;
   }
 
-  function getCol(row: Record<string, string>, col: string): string {
-    const key = Object.keys(row).find((k) => k.trim().toLowerCase() === col.toLowerCase());
+  function getCol(row: Record<string, string>, colKey: string): string {
+    const key = findHeader(row, colKey);
     return key ? (row[key] ?? "").toString().trim() : "";
   }
 

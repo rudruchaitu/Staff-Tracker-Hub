@@ -372,42 +372,43 @@ export default function AdminDashboard() {
                 <button
                   onClick={() => setExportOpen((v) => !v)}
                   disabled={isExporting}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-primary/80 to-indigo-600/80 hover:from-primary hover:to-indigo-500 text-white border border-primary/30 rounded-xl text-sm font-semibold transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
+                  className="flex items-center gap-2.5 px-6 py-3 bg-gradient-to-r from-primary to-indigo-500 hover:from-primary/90 hover:to-indigo-400 text-white rounded-xl text-base font-bold transition-all shadow-xl shadow-primary/30 disabled:opacity-50 min-w-[160px] justify-center"
                 >
                   {isExporting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
-                    <Download className="w-4 h-4" />
+                    <Download className="w-5 h-5" />
                   )}
                   Export Data
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${exportOpen ? "rotate-180" : ""}`} />
+                  <ChevronDown className={`w-4 h-4 transition-transform ml-1 ${exportOpen ? "rotate-180" : ""}`} />
                 </button>
 
                 {exportOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-52 glass-card rounded-xl border border-white/15 shadow-xl z-50 overflow-hidden">
-                    <div className="p-1">
+                  <div className="absolute right-0 top-full mt-2 w-64 glass-card rounded-2xl border border-white/15 shadow-2xl z-50 overflow-hidden">
+                    <div className="p-2">
+                      <p className="text-xs font-semibold text-white/40 uppercase tracking-wider px-3 py-2">Choose format</p>
                       <button
                         onClick={() => handleExport("csv")}
-                        className="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors text-left"
+                        className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl hover:bg-white/10 transition-colors text-left group"
                       >
-                        <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
-                          <FileText className="w-4 h-4 text-emerald-400" />
+                        <div className="w-10 h-10 rounded-xl bg-emerald-500/20 group-hover:bg-emerald-500/30 flex items-center justify-center flex-shrink-0 transition-colors">
+                          <FileText className="w-5 h-5 text-emerald-400" />
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-white">Export as CSV</p>
-                          <p className="text-xs text-white/50">Comma-separated values</p>
+                          <p className="text-sm font-semibold text-white">Export as CSV</p>
+                          <p className="text-xs text-white/50 mt-0.5">Comma-separated values (.csv)</p>
                         </div>
                       </button>
                       <button
                         onClick={() => handleExport("xlsx")}
-                        className="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors text-left"
+                        className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl hover:bg-white/10 transition-colors text-left group"
                       >
-                        <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center flex-shrink-0">
-                          <FileSpreadsheet className="w-4 h-4 text-blue-400" />
+                        <div className="w-10 h-10 rounded-xl bg-blue-500/20 group-hover:bg-blue-500/30 flex items-center justify-center flex-shrink-0 transition-colors">
+                          <FileSpreadsheet className="w-5 h-5 text-blue-400" />
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-white">Export as Excel</p>
-                          <p className="text-xs text-white/50">.xlsx spreadsheet file</p>
+                          <p className="text-sm font-semibold text-white">Export as Excel</p>
+                          <p className="text-xs text-white/50 mt-0.5">Excel spreadsheet (.xlsx)</p>
                         </div>
                       </button>
                     </div>
@@ -427,16 +428,16 @@ export default function AdminDashboard() {
                 <button
                   onClick={handleImportClick}
                   disabled={isImporting}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-white/8 hover:bg-white/15 text-white border border-white/15 rounded-xl text-sm font-semibold transition-all disabled:opacity-50"
+                  className="flex items-center gap-2.5 px-6 py-3 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-xl text-base font-bold transition-all disabled:opacity-50 min-w-[140px] justify-center"
                 >
                   {isImporting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-5 h-5 animate-spin" />
                       Importing...
                     </>
                   ) : (
                     <>
-                      <Upload className="w-4 h-4" />
+                      <Upload className="w-5 h-5" />
                       Import
                     </>
                   )}
@@ -447,9 +448,9 @@ export default function AdminDashboard() {
               <button
                 onClick={handleDownloadTemplate}
                 title="Download CSV template"
-                className="flex items-center gap-1.5 px-3 py-2.5 text-white/50 hover:text-white/80 border border-white/10 rounded-xl text-xs font-medium transition-colors"
+                className="flex items-center gap-1.5 px-4 py-3 text-white/50 hover:text-white/80 border border-white/10 hover:border-white/20 rounded-xl text-sm font-medium transition-colors"
               >
-                <FileUp className="w-3.5 h-3.5" />
+                <FileUp className="w-4 h-4" />
                 Template
               </button>
             </div>
