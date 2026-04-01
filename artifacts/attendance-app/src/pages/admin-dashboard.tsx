@@ -27,8 +27,6 @@ import {
   ChevronDown,
   CheckCircle2,
   XCircle,
-  AlertTriangle,
-  FileUp,
   Loader2,
 } from "lucide-react";
 
@@ -188,19 +186,6 @@ export default function AdminDashboard() {
       setIsImporting(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
-  };
-
-  const handleDownloadTemplate = () => {
-    const csv = "Name,Mobile Number,Location,Date,Time,Status\nJohn Doe,9876543210,Hyderabad,2026-03-27,09:00,present\n";
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", "attendance_import_template.csv");
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
   };
 
   if (!user || !isAdmin) return null;
@@ -399,15 +384,6 @@ export default function AdminDashboard() {
                 </button>
               </div>
 
-              {/* Template Download */}
-              <button
-                onClick={handleDownloadTemplate}
-                title="Download CSV template"
-                className="flex items-center gap-1.5 px-4 py-3 text-white/50 hover:text-white/80 border border-white/10 hover:border-white/20 rounded-xl text-sm font-medium transition-colors"
-              >
-                <FileUp className="w-4 h-4" />
-                Template
-              </button>
             </div>
           </div>
 
@@ -444,14 +420,6 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {/* Import hint */}
-          <div className="mt-4 pt-4 border-t border-white/5">
-            <p className="text-xs text-white/40 flex items-center gap-1.5">
-              <AlertTriangle className="w-3 h-3" />
-              Import requires columns: <span className="text-white/60 font-mono">Name, Mobile Number, Location, Date, Time, Status</span>
-              &nbsp;— Download the template for reference.
-            </p>
-          </div>
         </div>
 
         {/* Data Table */}
@@ -516,7 +484,7 @@ export default function AdminDashboard() {
                         </span>
                       </td>
                       <td className="px-4 py-3.5">
-                        {record.latitude !== 0 ? (
+                        {record.latitude && parseFloat(String(record.latitude)) !== 0 ? (
                           <a
                             href={`https://www.google.com/maps/search/?api=1&query=${record.latitude},${record.longitude}`}
                             target="_blank"
@@ -527,7 +495,7 @@ export default function AdminDashboard() {
                             View Location
                           </a>
                         ) : (
-                          <span className="text-white/30 text-sm">Imported</span>
+                          <span className="text-white/30 text-sm">—</span>
                         )}
                       </td>
                       <td className="px-4 py-3.5 text-white/80 text-sm">{record.date}</td>

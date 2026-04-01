@@ -306,32 +306,42 @@ router.post("/import", upload.single("file"), async (req: Request, res) => {
     return;
   }
 
-  const COLUMN_ALIASES: Record<string, string[]> = {
-    "Name": ["name", "employee name", "full name", "staff name", "employee"],
-    "Mobile Number": ["mobile number", "mobile", "phone", "phone number", "contact", "mobile no", "phone no", "contact number", "mobilenumber"],
-    "Location": ["location", "location name", "branch", "office", "place", "area"],
-    "Date": ["date", "attendance date", "check in date", "checkin date"],
-    "Time": ["time", "attendance time", "check in time", "checkin time", "check-in time"],
-    "Status": ["status", "attendance status", "present/absent"],
+  const REQUIRED_ALIASES: Record<string, string[]> = {
+    "Name":          ["name", "employee name", "full name", "staff name", "employee", "emp name", "emp. name"],
+    "Mobile Number": ["mobile number", "mobile", "phone", "phone number", "contact", "mobile no", "phone no", "contact number", "mobilenumber", "mob", "mob no", "mob. no"],
+    "Location":      ["location", "location name", "branch", "office", "place", "area", "work location", "site", "loc", "loc."],
+    "Date":          ["date", "attendance date", "check in date", "checkin date", "att. date", "att date"],
+    "Time":          ["time", "attendance time", "check in time", "checkin time", "check-in time", "att. time", "att time"],
+    "Status":        ["status", "attendance status", "present/absent", "att. status"],
   };
 
-  function findHeader(row: Record<string, string>, colKey: string): string | undefined {
-    const aliases = COLUMN_ALIASES[colKey] ?? [colKey.toLowerCase()];
+  const OPTIONAL_ALIASES: Record<string, string[]> = {
+    "Latitude":  ["latitude", "lat", "gps lat", "gps latitude", "y"],
+    "Longitude": ["longitude", "lon", "lng", "long", "gps lon", "gps longitude", "gps lng", "x"],
+  };
+
+  function findHeader(row: Record<string, string>, aliases: string[]): string | undefined {
     const rawKeys = Object.keys(row);
-    return rawKeys.find((k) => aliases.includes(k.trim().toLowerCase()));
+    return rawKeys.find((k) => {
+      const norm = k.trim().toLowerCase();
+      return aliases.some((a) => norm === a || norm.includes(a) || a.includes(norm));
+    });
   }
 
-  const missing = Object.keys(COLUMN_ALIASES).filter((col) => !findHeader(rows[0], col));
+  const missing = Object.entries(REQUIRED_ALIASES)
+    .filter(([, aliases]) => !findHeader(rows[0], aliases))
+    .map(([col]) => col);
 
   if (missing.length > 0) {
     res.status(400).json({
-      error: `Invalid file format. Missing required columns: ${missing.join(", ")}. Required: Name, Mobile Number, Location, Date, Time, Status (column names are flexible — e.g. "Employee Name" works for Name, "Location Name" works for Location).`,
+      error: `Invalid file format. Missing required columns: ${missing.join(", ")}. Required: Name, Mobile Number, Location, Date, Time, Status`,
     });
     return;
   }
 
   function getCol(row: Record<string, string>, colKey: string): string {
-    const key = findHeader(row, colKey);
+    const aliases = REQUIRED_ALIASES[colKey] ?? OPTIONAL_ALIASES[colKey] ?? [colKey.toLowerCase()];
+    const key = findHeader(row, aliases);
     return key ? (row[key] ?? "").toString().trim() : "";
   }
 
@@ -377,6 +387,8 @@ router.post("/import", upload.single("file"), async (req: Request, res) => {
     const dateRaw = getCol(row, "Date");
     const timeRaw = getCol(row, "Time");
     const status = (getCol(row, "Status") || "present").toLowerCase();
+    const latRaw = getCol(row, "Latitude");
+    const lonRaw = getCol(row, "Longitude");
 
     if (!name || !mobile || !location || !dateRaw) {
       errors.push(`Row ${rowNum}: Missing required fields`);
@@ -429,10 +441,13 @@ router.post("/import", upload.single("file"), async (req: Request, res) => {
       continue;
     }
 
+    const latitude = latRaw && !isNaN(parseFloat(latRaw)) ? latRaw : "0";
+    const longitude = lonRaw && !isNaN(parseFloat(lonRaw)) ? lonRaw : "0";
+
     await db.insert(attendanceTable).values({
       userId,
-      latitude: "0",
-      longitude: "0",
+      latitude,
+      longitude,
       address: location,
       date,
       time,
