@@ -6,12 +6,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Layout } from "@/components/layout";
 import { useSignup } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
-import { MapPin, User, Phone, ArrowRight, Loader2 } from "lucide-react";
+import { MapPin, User, Phone, Briefcase, ArrowRight, Loader2 } from "lucide-react";
 
 const signupSchema = z.object({
   fullName: z.string().min(2, "Full name must be at least 2 characters"),
   mobileNumber: z.string().regex(/^\d{10}$/, "Mobile number must be exactly 10 digits"),
   location: z.string().min(2, "Location is required"),
+  role: z.string().min(2, "Role is required"),
 });
 
 type SignupFormValues = z.infer<typeof signupSchema>;
@@ -26,6 +27,7 @@ export default function Signup() {
       fullName: "",
       mobileNumber: "",
       location: "",
+      role: "",
     },
   });
 
@@ -33,7 +35,7 @@ export default function Signup() {
 
   const onSubmit = (data: SignupFormValues) => {
     signupMutation.mutate(
-      { data: { ...data, role: "staff" } },
+      { data },
       {
         onSuccess: () => {
           toast({
@@ -109,6 +111,21 @@ export default function Signup() {
               </div>
               {form.formState.errors.location && (
                 <p className="text-xs text-destructive mt-1">{form.formState.errors.location.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-white/80">Role</label>
+              <div className="relative">
+                <Briefcase className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
+                <input
+                  {...form.register("role")}
+                  className="w-full pl-11 pr-4 py-3 rounded-xl glass-input outline-none"
+                  placeholder="e.g. Sales Executive, Field Agent"
+                />
+              </div>
+              {form.formState.errors.role && (
+                <p className="text-xs text-destructive mt-1">{form.formState.errors.role.message}</p>
               )}
             </div>
 
